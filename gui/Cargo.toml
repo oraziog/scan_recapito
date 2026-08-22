@@ -1,0 +1,23 @@
+[package]
+name = "scan_recapito_gui"
+version = "0.1.0"
+edition = "2021"
+description = "ScanRecapito GUI — calibratore grafico (eframe/egui) per il motore scan_recapito"
+license = "MIT"
+
+[dependencies]
+pdfium-render = { version = "0.8.37", features = ["sync", "image"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+# Backend wgpu, NIENTE glow. Feature dx12 obbligatoria:
+# su VM/RDP senza GPU dedicata, senza D3D12 -> "Error: Wgpu(NoSuitableAdapterFound)".
+eframe = { version = "0.31", default-features = false, features = ["wgpu", "default_fonts"] }
+wgpu = { version = "0.20", features = ["dx12"] }
+rfd = "0.14"
+sysinfo = "0.30"
+log = "0.4"
+
+[build-dependencies]
+embed-resource = "2"

@@ -1,0 +1,34 @@
+# Build artifacts
+/target
+
+# File binari esterni richiesti a runtime (distribuiti con la release, non nel repo)
+*.dll
+*.7z
+CAP-CITTA-PROV_ITALIAne.csv
+
+# Script e file personali di sviluppo (non pubblicabili)
+Compila.cmd
+build.log
+src/compress_rs.bat
+Cargo  - 20260701.toml.txt
+snapshot_pdfium_tesseract.txt
+conductor/
+plans/
+APP_LOGIC.md
+
+# Manuali originali con dati reali (la versione pubblica e' in docs/, sanificata)
+Manuali_operativi/
+
+# Icone: si committano solo i .ico (jpg/png restano locali)
+Ico/*.jpg
+Ico/*.png
+
+# Cartelle runtime dell'applicazione
+/input_pdf/
+/output_pdf/
+/logs/
+log/
+temp/
+
+# Zip di distribuzione
+dist/

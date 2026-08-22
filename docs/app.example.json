@@ -1,0 +1,15 @@
+{
+  "X": 305.0,
+  "Y": 576.0,
+  "W": 273.0,
+  "H": 81.0,
+  "Ancora": "FATTURA N.",
+  "Multidocumento": true,
+  "CercaBollettino": true,
+  "StringaBollettino": "PAGAMENTO",
+  "cartella_input_pdf": "./input_pdf",
+  "cartella_output_pdf": "./output_pdf",
+  "percorso_file_log": "./logs/elaborazione.log",
+  "stringa_bollettino": "PAGAMENTO",
+  "CampiAggiuntivi": []
+}
