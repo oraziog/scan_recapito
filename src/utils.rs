@@ -129,3 +129,32 @@ pub fn clean_string(s: &str) -> String {
     }
     out.trim().to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clean_string_trim_e_escape() {
+        assert_eq!(clean_string("  Mario Rossi  "), "Mario Rossi");
+        assert_eq!(clean_string(""), "");
+        assert_eq!(clean_string("   "), "");
+        // virgolette doppie raddoppiate (escape CSV)
+        assert_eq!(clean_string("O\"Brien"), "O\"\"Brien");
+        // punto e virgola → virgola
+        assert_eq!(clean_string("Via;Roma"), "Via,Roma");
+        // caratteri non stampabili → spazio
+        assert_eq!(clean_string("Via\x07Roma"), "Via Roma");
+        // caratteri accentati mantenuti
+        assert_eq!(clean_string("Via Garibaldi àèìòù"), "Via Garibaldi àèìòù");
+    }
+
+    #[test]
+    fn punteggiatura_coda() {
+        assert!(RE_PUNTEGGIATURA_CODA.is_match("Via Roma."));
+        assert!(RE_PUNTEGGIATURA_CODA.is_match("Via Roma-"));
+        assert!(!RE_PUNTEGGIATURA_CODA.is_match("Via Roma"));
+        // la sostituzione rimuove solo la punteggiatura finale
+        assert_eq!(RE_PUNTEGGIATURA_CODA.replace_all("Via Roma.", ""), "Via Roma");
+    }
+}

@@ -1,20 +1,43 @@
 name: Build e Release
 
-# Compila i due eseguibili (scan_recapito.exe + scan_recapito_gui.exe)
-# automaticamente a ogni tag v* e pubblica la release con lo zip.
-# E' possibile anche lanciarlo a mano: Actions -> "Build e Release" -> Run workflow.
+# - Gli unit test del motore (cargo test -p scan_recapito) girano a ogni push
+#   su main, a ogni tag v* e su ogni pull request (job "test", usato anche
+#   come status check obbligatorio della branch protection).
+# - La build release + zip girano solo a ogni tag v* (e su lancio manuale),
+#   quando viene pubblicata la release con gli asset.
+# Lancio manuale: Actions -> "Build e Release" -> Run workflow.
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
+  pull_request: {}
   workflow_dispatch: {}
 
 permissions:
   contents: write
 
 jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Unit test motore
+        run: cargo test -p scan_recapito
+        timeout-minutes: 30
+
   build:
+    needs: test
+    # Solo tag e lancio manuale: sui push a main e sulle PR girano solo i test
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     steps:
       - name: Checkout

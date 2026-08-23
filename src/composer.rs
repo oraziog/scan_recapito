@@ -567,3 +567,75 @@ pub fn esegui_merge_lopdf_da_sequenza(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn record_base() -> RecordFixed {
+        RecordFixed {
+            da_pag: 1,
+            a_pag: 2,
+            tot_pag: 2,
+            bollettino: "PAGAMENTO".into(),
+            blocco_csv_anagrafica: "\"Mario Rossi\";\"Via Roma 1\";\"00100 Roma RM\"".into(),
+            mappa_campi: HashMap::new(),
+        }
+    }
+
+    #[test]
+    fn genera_riga_csv_base() {
+        let riga = genera_riga_csv(&record_base(), "out.pdf", false, false, &[]);
+        assert_eq!(
+            riga,
+            "out.pdf;\"Mario Rossi\";\"Via Roma 1\";\"00100 Roma RM\";1;2;2;PAGAMENTO"
+        );
+    }
+
+    #[test]
+    fn genera_riga_csv_con_estero() {
+        let _ = crate::address::carica_dati_riferimento(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/CAP-CITTA-PROV_ITALIAne.csv"
+        ));
+        let riga = genera_riga_csv(&record_base(), "out.pdf", true, false, &[]);
+        assert!(riga.ends_with(";\"NO\""), "riga: {}", riga);
+    }
+
+    #[test]
+    fn genera_riga_csv_con_campi_aggiuntivi() {
+        let mut rf = record_base();
+        rf.mappa_campi.insert("N.Fattura".into(), "123\"A".into());
+        // valore con virgolette → escape CSV (raddoppiate)
+        let riga = genera_riga_csv(&rf, "out.pdf", false, true, &["N.Fattura".to_string()]);
+        assert!(riga.ends_with(";\"123\"\"A\""), "riga: {}", riga);
+        // campo assente dalla mappa → cella vuota
+        let riga2 = genera_riga_csv(&record_base(), "out.pdf", false, true, &["Altro".to_string()]);
+        assert!(riga2.ends_with(";\"\""), "riga: {}", riga2);
+    }
+
+    #[test]
+    fn scrivi_csv_finale_header_con_bom() {
+        let dir = std::env::temp_dir().join(format!("scanrecapito_test_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("test.csv");
+
+        scrivi_csv_finale(&path, &[record_base()], false, false, &[], "out.pdf").unwrap();
+        let contenuto = std::fs::read(&path).unwrap();
+        // BOM UTF-8 presente (per l'apertura corretta in Excel)
+        assert_eq!(&contenuto[..3], b"\xEF\xBB\xBF");
+        let testo = String::from_utf8_lossy(&contenuto);
+        assert!(testo.contains(
+            "nome_file;Destinatario;Indirizzo;Cap-Loc-Prv;CAP_E;LOCALITA_E;PROV_E;Da_Pag;A_Pag;TotPag;Bollettino"
+        ));
+        assert!(testo.contains("out.pdf;"));
+
+        // con flag estero e campi aggiuntivi le colonne extra compaiono nell'header
+        scrivi_csv_finale(&path, &[], true, true, &["N.Fattura".to_string()], "out.pdf").unwrap();
+        let testo2 = std::fs::read_to_string(&path).unwrap();
+        assert!(testo2.contains(";Estero"));
+        assert!(testo2.contains(";N.Fattura"));
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
+}

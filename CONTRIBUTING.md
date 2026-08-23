@@ -52,10 +52,12 @@ I binari prodotti: `target/release/scan_recapito.exe` (motore) e
 
 ## Test
 
-Il motore ha una suite di **unit test** sui moduli di parsing e validazione
-(vedi `src/address.rs`): parsing del CSV di riferimento, validazione CAP e
-provincia, `parse_cap_loc_prov`, `parse_anagrafica_csv`, valutazione
-italiano/estero. Per eseguirli (solo motore, rapido):
+Il motore ha una suite di **unit test** nei moduli `src/address.rs`,
+`src/config.rs`, `src/scanner.rs`, `src/composer.rs` e `src/utils.rs`:
+parsing del CSV di riferimento, validazione CAP e provincia,
+`parse_anagrafica_csv`, valutazione italiano/estero, strategie di estrazione
+campi, configurazione `app.json` e generazione righe/header CSV. Per
+eseguirli (solo motore, rapido):
 
 ```bash
 cargo test -p scan_recapito
@@ -64,6 +66,9 @@ cargo test -p scan_recapito
 I test usano il dizionario `CAP-CITTA-PROV_ITALIAne.csv` committato nel repo.
 La GUI (crate `gui/`) non ha ancora test automatici: `cargo test --workspace`
 compila comunque anche la GUI, quindi per iterare sul motore usa `-p scan_recapito`.
+
+La CI esegue i test automaticamente a ogni push su `main`, tag e pull request
+(job `test` in `.github/workflows/release.yml`).
 
 Prima di aprire una pull request, verifica manualmente:
 
@@ -102,6 +107,10 @@ Prima di aprire una pull request, verifica manualmente:
 
 Se la PR cambia il comportamento osservabile (flag, formato CSV, configurazione),
 aggiorna anche [README](README.md) e i manuali in `docs/`.
+
+⚠️ Il branch `main` è **protetto**: i push diretti sono bloccati per chi non è
+admin. Le modifiche passano obbligatoriamente da una PR con lo status check CI
+`test` verde; per gli amministratori il bypass resta disponibile.
 
 ## Release
 

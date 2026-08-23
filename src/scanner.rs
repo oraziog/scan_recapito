@@ -115,6 +115,95 @@ pub fn pulisci_testo_ottimizzato(testo: &str) -> String {
     result
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use regex::Regex;
+
+    #[test]
+    fn estrazione_ancora_stessa_riga() {
+        let re = Regex::new(r"(?i)FATTURA N\.").unwrap();
+        let lines = ["FATTURA N. 12345", "altra riga"];
+        assert_eq!(estrai_ancora_stessa_riga(&lines, &re), "12345");
+        // nessuna riga corrispondente → vuoto
+        let lines2 = ["riga 1", "riga 2"];
+        assert_eq!(estrai_ancora_stessa_riga(&lines2, &re), "");
+    }
+
+    #[test]
+    fn estrazione_ancora_riga_successiva() {
+        let re = Regex::new(r"(?i)PAGAMENTO").unwrap();
+        let lines = ["PAGAMENTO", "TD 896", "fine"];
+        // offset 1 → riga successiva
+        assert_eq!(estrai_ancora_riga_successiva(&lines, &re, 1), "TD 896");
+        // offset 0 → la riga stessa
+        assert_eq!(estrai_ancora_riga_successiva(&lines, &re, 0), "PAGAMENTO");
+        // offset oltre i limiti → vuoto
+        assert_eq!(estrai_ancora_riga_successiva(&lines, &re, 5), "");
+        assert_eq!(estrai_ancora_riga_successiva(&lines, &re, -1), "");
+    }
+
+    #[test]
+    fn estrazione_regex_globale() {
+        // con gruppo di cattura → restituisce il gruppo 1
+        let re = Regex::new(r"(?i)MOTIVO[: ]+(.+)$").unwrap();
+        assert_eq!(estrai_regex_globale("motivo: pagamento", &re), "pagamento");
+        // senza gruppi → intero match
+        let re2 = Regex::new(r"\d{5}").unwrap();
+        assert_eq!(estrai_regex_globale("CAP 35031", &re2), "35031");
+        // nessun match → vuoto
+        assert_eq!(estrai_regex_globale("nessun cap", &re2), "");
+    }
+
+    #[test]
+    fn clean_text_rimuove_punteggiatura_finale() {
+        assert_eq!(clean_text("Via Roma 1."), "Via Roma 1");
+        assert_eq!(clean_text("Via Roma 1-"), "Via Roma 1");
+        // punto e virgola → virgola
+        assert_eq!(clean_text("Via;Roma"), "Via,Roma");
+        // solo punteggiatura → vuoto
+        assert_eq!(clean_text("."), "");
+        assert_eq!(clean_text("-"), "");
+        // spazi iniziali/finali rimossi
+        assert_eq!(clean_text("  Via Roma  "), "Via Roma");
+    }
+
+    #[test]
+    fn pulisci_testo_ottimizzato_minuscolo_e_solo_separatori() {
+        assert_eq!(pulisci_testo_ottimizzato("Via Roma, 10 - MI"), "viaroma,10-mi");
+        assert_eq!(pulisci_testo_ottimizzato(""), "");
+    }
+
+    #[test]
+    fn prepara_campi_solo_attivi() {
+        use crate::config::{AppConfig, CampoAggiuntivo, TipoEstrazione};
+        let cfg = AppConfig {
+            campi_aggiuntivi: vec![
+                CampoAggiuntivo {
+                    nome_campo: "Attivo".into(),
+                    attivo: true,
+                    strategia: TipoEstrazione::Numero(0),
+                    ancora_o_pattern: "FATTURA N.".into(),
+                    line_offset: 0,
+                },
+                CampoAggiuntivo {
+                    nome_campo: "Inattivo".into(),
+                    attivo: false,
+                    strategia: TipoEstrazione::Numero(2),
+                    ancora_o_pattern: ".*".into(),
+                    line_offset: 1,
+                },
+            ],
+            ..AppConfig::default()
+        };
+        let campi = prepara_campi_compilati(&cfg);
+        assert_eq!(campi.len(), 1);
+        assert_eq!(campi[0].nome_campo, "Attivo");
+        assert_eq!(campi[0].strategia_idx, 0);
+        assert!(campi[0].regex.is_match("FATTURA N. 7"));
+    }
+}
+
 
 
 pub fn scan_all_pdfs(
