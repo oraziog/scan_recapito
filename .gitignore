@@ -4,7 +4,6 @@
 # File binari esterni richiesti a runtime (distribuiti con la release, non nel repo)
 *.dll
 *.7z
-CAP-CITTA-PROV_ITALIAne.csv
 
 # Script e file personali di sviluppo (non pubblicabili)
 Compila.cmd

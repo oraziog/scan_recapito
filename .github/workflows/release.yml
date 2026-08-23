@@ -42,30 +42,17 @@ jobs:
           cp "$DLL" ./pdfium.dll
           ls -la pdfium.dll
 
-      # Dizionario CAP/citta': per includerlo nello zip, imposta la variabile
-      # del repository CAP_CSV_URL (Settings -> Secrets and variables -> Actions -> Variables).
-      # Senza di essa lo zip esce senza il dizionario (va aggiunto a mano alla release).
-      - name: Dizionario CAP (opzionale)
-        shell: bash
-        env:
-          CAP_CSV_URL: ${{ vars.CAP_CSV_URL }}
-        run: |
-          if [ -n "$CAP_CSV_URL" ]; then
-            curl -L --fail -o CAP-CITTA-PROV_ITALIAne.csv "$CAP_CSV_URL"
-            echo "Dizionario CAP scaricato: $(wc -c < CAP-CITTA-PROV_ITALIAne.csv) byte"
-          else
-            echo "AVVISO: CAP_CSV_URL non configurato - il dizionario non sara' incluso nello zip"
-          fi
-
+      # Il dizionario CAP/citta' e' committato nel repo (dato pubblico) e viene
+      # incluso nello zip della release.
       - name: Prepara zip release
         shell: pwsh
         run: |
           $files = @(
             'target/release/scan_recapito.exe',
             'target/release/scan_recapito_gui.exe',
-            'pdfium.dll'
+            'pdfium.dll',
+            'CAP-CITTA-PROV_ITALIAne.csv'
           )
-          if (Test-Path 'CAP-CITTA-PROV_ITALIAne.csv') { $files += 'CAP-CITTA-PROV_ITALIAne.csv' }
           $zip = "scan_recapito-$env:GITHUB_REF_NAME-win64.zip"
           Compress-Archive -Path $files -DestinationPath $zip -Force
           Get-Item $zip | Select-Object Name, Length
