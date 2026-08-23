@@ -24,7 +24,7 @@ sono disponibili sui rispettivi repository ufficiali.
 ### Tesseract OCR
 - **Licenza**: Apache License 2.0
 - **Progetto**: https://github.com/tesseract-ocr/tesseract
-- **Build Windows (scaricata automaticamente dal motore)**: https://digi.bib.uni-mannheim.de/tesseract/
+- **Build Windows (scaricata automaticamente dal motore)**: https://digi.bib.uni-mannheim.de/tesseract/tesseract-ocr-w64-setup-5.4.0.20240606.exe
 - **Uso**: OCR delle pagine scansionate (flag `--OCR`)
 
 ## Librerie Rust (crates.io)

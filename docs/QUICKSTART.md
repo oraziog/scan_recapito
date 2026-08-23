@@ -76,7 +76,7 @@ Apri il CSV in Excel, Google Sheets o editor di testo.
 
 ## OCR per PDF scansionati
 
-Se i PDF sono immagini (scansionati), attiva l'OCR (richiede [Tesseract](https://digi.bib.uni-mannheim.de/tesseract/), scaricato al primo uso):
+Se i PDF sono immagini (scansionati), attiva l'OCR (richiede [Tesseract](https://digi.bib.uni-mannheim.de/tesseract/tesseract-ocr-w64-setup-5.4.0.20240606.exe), scaricato al primo uso):
 
 ```bash
 scan_recapito.exe --OCR
