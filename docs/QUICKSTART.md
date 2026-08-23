@@ -84,4 +84,4 @@ scan_recapito.exe --OCR
 
 ---
 
-Vedi **MANUALE_OPERATORE.md** per la documentazione completa.
+Vedi [MANUALE_OPERATORE.md](MANUALE_OPERATORE.md) per la documentazione completa.
