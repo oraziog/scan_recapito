@@ -1,0 +1,4 @@
+# Normalizzazione dei fine riga: LF nel repository, CRLF automatico su Windows
+* text=auto
+*.sh text eol=lf
+*.cmd text eol=crlf
