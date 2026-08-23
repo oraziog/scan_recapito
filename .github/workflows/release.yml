@@ -1,0 +1,86 @@
+name: Build e Release
+
+# Compila i due eseguibili (scan_recapito.exe + scan_recapito_gui.exe)
+# automaticamente a ogni tag v* e pubblica la release con lo zip.
+# E' possibile anche lanciarlo a mano: Actions -> "Build e Release" -> Run workflow.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release (workspace)
+        run: cargo build --release --workspace
+        timeout-minutes: 60
+
+      - name: Smoke test motore (--help)
+        run: .\target\release\scan_recapito.exe --help | Select-Object -First 3
+
+      - name: Scarica pdfium.dll (binaries ufficiali)
+        shell: bash
+        run: |
+          curl -L --fail -o pdfium.tgz https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-win-x64.tgz
+          tar -xzf pdfium.tgz
+          DLL=$(find . -name pdfium.dll | head -1)
+          cp "$DLL" ./pdfium.dll
+          ls -la pdfium.dll
+
+      # Dizionario CAP/citta': per includerlo nello zip, imposta la variabile
+      # del repository CAP_CSV_URL (Settings -> Secrets and variables -> Actions -> Variables).
+      # Senza di essa lo zip esce senza il dizionario (va aggiunto a mano alla release).
+      - name: Dizionario CAP (opzionale)
+        shell: bash
+        env:
+          CAP_CSV_URL: ${{ vars.CAP_CSV_URL }}
+        run: |
+          if [ -n "$CAP_CSV_URL" ]; then
+            curl -L --fail -o CAP-CITTA-PROV_ITALIAne.csv "$CAP_CSV_URL"
+            echo "Dizionario CAP scaricato: $(wc -c < CAP-CITTA-PROV_ITALIAne.csv) byte"
+          else
+            echo "AVVISO: CAP_CSV_URL non configurato - il dizionario non sara' incluso nello zip"
+          fi
+
+      - name: Prepara zip release
+        shell: pwsh
+        run: |
+          $files = @(
+            'target/release/scan_recapito.exe',
+            'target/release/scan_recapito_gui.exe',
+            'pdfium.dll'
+          )
+          if (Test-Path 'CAP-CITTA-PROV_ITALIAne.csv') { $files += 'CAP-CITTA-PROV_ITALIAne.csv' }
+          $zip = "scan_recapito-$env:GITHUB_REF_NAME-win64.zip"
+          Compress-Archive -Path $files -DestinationPath $zip -Force
+          Get-Item $zip | Select-Object Name, Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: win64
+          path: scan_recapito-*.zip
+          retention-days: 7
+
+      - name: Crea release GitHub
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: scan_recapito-*.zip
+          name: ScanRecapito ${{ github.ref_name }}
+          generate_release_notes: true
