@@ -37,7 +37,7 @@ Workspace Rust (Windows, edition 2021) con **due eseguibili**:
 SET "RUSTFLAGS=-C target-cpu=native"
 cargo build --release --workspace
 ```
-⚠️ Profilo release: LTO "fat" + codegen-units=1 → ~1.5 GB RAM e 10–20 min su N3060.
+⚠️ Profilo release: LTO "fat" + codegen-units=1 → ~1.5 GB RAM e 10–20 min su PC con poche risorse.
 Output: `target/release/scan_recapito.exe` (motore) + `target/release/scan_recapito_gui.exe` (GUI).
 Le icone sono embeddate nei due exe (embed-resource + file `.rc`; gli `.ico` in `Ico/` servono alla build).
 

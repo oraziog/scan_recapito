@@ -31,7 +31,7 @@ sysinfo = ["dep:sysinfo"]
 [build-dependencies]
 embed-resource = "2"
 
-# 1. Configurazione Sviluppo/Test (N3060 2-core / 4GB RAM)
+# 1. Configurazione Sviluppo/Test (adatta anche a PC con poche risorse)
 [profile.dev]
 opt-level = 0
 debug = "line-tables-only"
@@ -45,7 +45,7 @@ opt-level = 1
 codegen-units = 8
 
 # 2. Configurazione Release Finale (MASSIME PRESTAZIONI D'ESECUZIONE)
-# ⚠️ AVVISO HW: LTO "fat" e codegen-units = 1 richiedono ~1.5GB RAM e 10-20min su N3060.
+# ⚠️ AVVISO HW: LTO "fat" e codegen-units = 1 richiedono ~1.5GB RAM e 10-20min su PC con poche risorse.
 # Usare 'cargo build --release' SOLO per la build finale di distribuzione.
 [profile.release]
 opt-level = 3
