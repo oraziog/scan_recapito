@@ -22,6 +22,10 @@ Manuali_operativi/
 Ico/*.jpg
 Ico/*.png
 
+# Fonti immagine icona in docs/ (restano locali, si committano solo i .ico in Ico/)
+docs/Sca_Recapito_CLI.png
+docs/Scan_Recapito_gui.jpg
+
 # Cartelle runtime dell'applicazione
 /input_pdf/
 /output_pdf/

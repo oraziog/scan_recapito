@@ -9,7 +9,7 @@ pagine bianche, unisce/compone i PDF e produce un CSV di tracciatura. Include la
 
 > **Nota**: il progetto nasce per Windows. L'OCR delle pagine scansionate usa **Tesseract** (flag `--OCR`).
 
-![Screenshot GUI](docs/screenshot_gui.png)
+![Screenshot GUI](docs/screenshot_gui.jpg)
 
 ## Funzionalità
 
