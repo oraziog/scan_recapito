@@ -6,10 +6,10 @@
   "Ancora": "FATTURA N.",
   "Multidocumento": true,
   "CercaBollettino": true,
-  "StringaBollettino": "PAGAMENTO",
+  "StringaBollettino": "TD 896",
   "cartella_input_pdf": "./input_pdf",
   "cartella_output_pdf": "./output_pdf",
   "percorso_file_log": "./logs/elaborazione.log",
-  "stringa_bollettino": "PAGAMENTO",
+  "stringa_bollettino": "TD 896",
   "CampiAggiuntivi": []
 }
