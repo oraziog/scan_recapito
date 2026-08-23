@@ -19,7 +19,7 @@ ScanRecapito automatizza l'estrazione di dati da PDF massivi. Scansiona PDF sing
 - ⚡ Elaborazione parallela (rayon) di migliaia di PDF
 - 🎯 Estrazione anagrafiche da area a coordinate (pdfium-render), con ancora testuale e multidocumento
 - 🧩 Campi aggiuntivi via ancora/riga successiva/regex globale
-- 🧾 Rilevamento bollettini di pagamento (es. `B3B,B5B` nel CSV)
+- 🧾 Rilevamento bollettini di pagamento (es. TD 896, pagoPA, F24)
 - 🔁 Composizione PDF: merge unico (`--UNICOFILE`), pagine bianche (`--FIXBIANCA`), rotazione (`--ROTAZIONE`), compressione (`--COMPRESSIONE`, via cpdf)
 - 🔍 Validazione CAP/città/provincia con dizionario italiano
 - 🌍 Gestione indirizzi esteri (`--ESTERO`)
