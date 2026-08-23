@@ -57,7 +57,15 @@ pub static REFERENCE_DATA: OnceCell<ReferenceData> = OnceCell::new();
 pub fn carica_dati_riferimento(filepath: &str) -> Result<(), String> {
     let file = File::open(filepath).map_err(|e| e.to_string())?;
     let reader = BufReader::new(file);
-    
+    let data = parse_reference_rows(reader);
+    let _ = REFERENCE_DATA.set(data);
+    Ok(())
+}
+
+/// Legge un CSV `CAP;Comune;Provincia` (con intestazione) e costruisce i dati
+/// di riferimento. Separata da `carica_dati_riferimento` per poterla testare
+/// senza dipendere dallo stato globale `REFERENCE_DATA`.
+fn parse_reference_rows<R: BufRead>(reader: R) -> ReferenceData {
     let mut valid_italian_caps = HashSet::new();
     let mut city_to_prov_map = HashMap::new();
     let mut valid_italian_provinces = HashSet::new();
@@ -90,13 +98,11 @@ pub fn carica_dati_riferimento(filepath: &str) -> Result<(), String> {
         }
     }
 
-    let _ = REFERENCE_DATA.set(ReferenceData {
+    ReferenceData {
         valid_italian_caps,
         city_to_prov_map,
         valid_italian_provinces,
-    });
-
-    Ok(())
+    }
 }
 
 #[inline]
@@ -407,4 +413,245 @@ pub fn format_anagrafica_csv_row(parsed: &AnagraficaParsed) -> String {
         parsed.destinatario, parsed.indirizzo, parsed.caploc,
         parsed.cap, parsed.localita, parsed.provincia
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    /// Carica il dizionario CAP reale (committato nel repo). La prima
+    /// chiamata vince nel OnceCell, ma tutti i test usano lo stesso file,
+    /// quindi l'ordine di esecuzione non cambia il risultato.
+    fn carica_db_reale() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/CAP-CITTA-PROV_ITALIAne.csv");
+        let _ = carica_dati_riferimento(path);
+    }
+
+    // ─── Parsing CSV di riferimento ────────────────────────────────────
+
+    #[test]
+    fn parse_reference_csv_fixture() {
+        let csv = "CAP;Comune;Provincia\n\
+                   35031;Abano Terme;PD\n\
+                   \n\
+                   \"35032\";\"Abano Terme\";\"PD\"\n\
+                   001xx;Roma;RM\n\
+                   26834;Abbadia Cerreto;LO\n\
+                   riga_malformata_senza_punti_e_virgola\n";
+        let data = parse_reference_rows(Cursor::new(csv));
+
+        // CAP a 5 cifre validi, anche tra virgolette
+        assert!(data.valid_italian_caps.contains("35031"));
+        assert!(data.valid_italian_caps.contains("35032"));
+        assert!(data.valid_italian_caps.contains("26834"));
+        // I CAP non numerici (es. "001xx") non vengono validati
+        assert!(!data.valid_italian_caps.contains("001XX"));
+        // Le righe malformate (< 3 campi) vengono saltate
+        assert_eq!(data.valid_italian_caps.len(), 3);
+
+        assert!(data.valid_italian_provinces.contains("PD"));
+        assert!(data.valid_italian_provinces.contains("LO"));
+        assert!(data.valid_italian_provinces.contains("RM"));
+
+        // Mappa città → provincia, sia compressa che normalizzata
+        assert_eq!(data.city_to_prov_map.get("ABANOTERME"), Some(&"PD".to_string()));
+        assert_eq!(data.city_to_prov_map.get("ABANO TERME"), Some(&"PD".to_string()));
+        assert_eq!(data.city_to_prov_map.get("ROMA"), Some(&"RM".to_string()));
+    }
+
+    #[test]
+    fn carica_csv_reale_e_verifica_dati() {
+        carica_db_reale();
+        let db = REFERENCE_DATA.get().expect("dati di riferimento caricati");
+        assert!(db.valid_italian_caps.contains("35031"));
+        assert!(db.valid_italian_provinces.contains("PD"));
+        assert!(db.valid_italian_provinces.contains("RM"));
+        assert_eq!(db.city_to_prov_map.get("ROMA"), Some(&"RM".to_string()));
+        assert_eq!(db.city_to_prov_map.get("MILANO"), Some(&"MI".to_string()));
+        // CAP sicuramente assente dal dizionario
+        assert!(!db.valid_italian_caps.contains("99998"));
+    }
+
+    // ─── Validazione CAP e provincia ───────────────────────────────────
+
+    #[test]
+    fn cap_generico_regex() {
+        assert!(RE_CAP_GENERICO.is_match("00100"));
+        assert!(!RE_CAP_GENERICO.is_match("1234"));
+        assert!(!RE_CAP_GENERICO.is_match("123456"));
+        assert!(!RE_CAP_GENERICO.is_match("001XX"));
+    }
+
+    #[test]
+    fn validazione_cap_italiani_nel_db() {
+        carica_db_reale();
+        let db = REFERENCE_DATA.get().unwrap();
+        // CAP presente nel dizionario → italiano
+        assert!(validate_italian_caps("35031 ABANO TERME", db));
+        // CAP assente → non riconosciuto
+        assert!(!validate_italian_caps("99998 FANTASIA", db));
+        // Nessun CAP nel testo → falso
+        assert!(!validate_italian_caps("ABANO TERME", db));
+    }
+
+    #[test]
+    fn rilevamento_provincia_valida() {
+        carica_db_reale();
+        let db = REFERENCE_DATA.get().unwrap();
+        let (prov, valida) = extract_and_validate_province("ABANO TERME PD", db);
+        assert_eq!(prov, "PD");
+        assert!(valida);
+        // Sigla non presente tra le province italiane
+        let (_, valida2) = extract_and_validate_province("ABANO TERME XX", db);
+        assert!(!valida2);
+    }
+
+    // ─── parse_cap_loc_prov ────────────────────────────────────────────
+
+    #[test]
+    fn parse_cap_loc_prov_varianti() {
+        carica_db_reale();
+        // cap + località + provincia (senza parentesi, validata dal DB)
+        assert_eq!(
+            parse_cap_loc_prov("35031 Abano Terme PD"),
+            ("35031".into(), "Abano Terme".into(), "PD".into())
+        );
+        // provincia tra parentesi
+        assert_eq!(
+            parse_cap_loc_prov("35031 Abano Terme (PD)"),
+            ("35031".into(), "Abano Terme".into(), "PD".into())
+        );
+        // senza provincia → tutto resta località
+        assert_eq!(
+            parse_cap_loc_prov("35031 Abano Terme"),
+            ("35031".into(), "Abano Terme".into(), "".into())
+        );
+        // solo CAP
+        assert_eq!(
+            parse_cap_loc_prov("35031"),
+            ("35031".into(), "".into(), "".into())
+        );
+        // formato CAP estero (lettere + numeri, es. Canada)
+        assert_eq!(
+            parse_cap_loc_prov("M5V 2T6 Toronto"),
+            ("M5V 2T6".into(), "Toronto".into(), "".into())
+        );
+        // vuoto
+        assert_eq!(
+            parse_cap_loc_prov(""),
+            ("".into(), "".into(), "".into())
+        );
+    }
+
+    // ─── Valutazione italiano/estero ───────────────────────────────────
+
+    #[test]
+    fn valutazione_italiano_estero() {
+        carica_db_reale();
+        // CAP italiano valido nel DB → italiano
+        assert_eq!(evaluate_address_optimized("35031 Abano Terme PD", "Via Roma 1"), "NO");
+        // Città italiana riconosciuta dal DB → italiano
+        assert_eq!(evaluate_address_optimized("Abano Terme", "Via Roma 1"), "NO");
+        // Parola chiave estera (città) → estero
+        assert_eq!(evaluate_address_optimized("Paris", "Rue de la Paix 10"), "SI");
+        // Marcatore esplicito EE → estero
+        assert_eq!(evaluate_address_optimized("EE", "Whatever 1"), "SI");
+        // Riga vuota ma indirizzo con riferimenti esteri → estero
+        assert_eq!(evaluate_address_optimized("", "Rue de la Paix 10 Paris"), "SI");
+        // Riga vuota con indirizzo generico italiano → italiano
+        assert_eq!(evaluate_address_optimized("", "Via Roma 1"), "NO");
+    }
+
+    // ─── parse_anagrafica_csv ──────────────────────────────────────────
+
+    #[test]
+    fn parse_anagrafica_una_riga_con_cap() {
+        // Una sola riga: il destinatario finisce prima del CAP; il caploc
+        // resta l'intera riga (comportamento attuale del motore)
+        let a = parse_anagrafica_csv(&["Mario Rossi 35031 Abano Terme PD".to_string()]);
+        assert_eq!(a.destinatario, "Mario Rossi");
+        assert!(a.caploc.contains("35031"));
+        assert!(a.caploc.contains("Abano Terme"));
+    }
+
+    #[test]
+    fn parse_anagrafica_due_righe_con_cap() {
+        carica_db_reale();
+        let a = parse_anagrafica_csv(&[
+            "Mario Rossi".to_string(),
+            "35031 Abano Terme PD".to_string(),
+        ]);
+        assert_eq!(a.destinatario, "Mario Rossi");
+        assert_eq!(a.indirizzo, "");
+        assert_eq!(a.caploc, "35031 Abano Terme PD");
+        assert_eq!(a.cap, "35031");
+        assert_eq!(a.localita, "Abano Terme");
+        assert_eq!(a.provincia, "PD");
+    }
+
+    #[test]
+    fn parse_anagrafica_tre_righe() {
+        carica_db_reale();
+        let a = parse_anagrafica_csv(&[
+            "Mario Rossi".to_string(),
+            "Via Roma 1".to_string(),
+            "35031 Abano Terme PD".to_string(),
+        ]);
+        assert_eq!(a.destinatario, "Mario Rossi");
+        assert_eq!(a.indirizzo, "Via Roma 1");
+        assert_eq!(a.caploc, "35031 Abano Terme PD");
+        assert_eq!(a.cap, "35031");
+        assert_eq!(a.localita, "Abano Terme");
+        assert_eq!(a.provincia, "PD");
+    }
+
+    #[test]
+    fn parse_anagrafica_coo() {
+        let a = parse_anagrafica_csv(&[
+            "C/O Studio Bianchi".to_string(),
+            "Via Roma 1".to_string(),
+        ]);
+        assert_eq!(a.destinatario, "C/O Studio Bianchi");
+        assert_eq!(a.indirizzo, "Via Roma 1");
+        assert_eq!(a.caploc, "");
+    }
+
+    #[test]
+    fn parse_anagrafica_vuota() {
+        let a = parse_anagrafica_csv(&[]);
+        assert_eq!(a.destinatario, "");
+        assert_eq!(a.indirizzo, "");
+        assert_eq!(a.caploc, "");
+        assert_eq!(a.cap, "");
+        assert_eq!(a.localita, "");
+        assert_eq!(a.provincia, "");
+    }
+
+    // ─── Formattazione riga CSV ────────────────────────────────────────
+
+    #[test]
+    fn format_riga_csv() {
+        let a = AnagraficaParsed {
+            destinatario: "Mario Rossi".into(),
+            indirizzo: "Via Roma 1".into(),
+            caploc: "35031 Abano Terme PD".into(),
+            cap: "35031".into(),
+            localita: "Abano Terme".into(),
+            provincia: "PD".into(),
+        };
+        assert_eq!(
+            format_anagrafica_csv_row(&a),
+            "\"Mario Rossi\";\"Via Roma 1\";\"35031 Abano Terme PD\";\"35031\";\"Abano Terme\";\"PD\""
+        );
+    }
+
+    // ─── Utility ───────────────────────────────────────────────────────
+
+    #[test]
+    fn super_compress_rimuove_separatori() {
+        assert_eq!(super_compress_text("Roma"), "ROMA");
+        assert_eq!(super_compress_text("Sant'Angelo Lodigiano"), "SANTANGELOLODIGIANO");
+        assert_eq!(super_compress_text(""), "");
+    }
 }

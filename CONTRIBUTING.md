@@ -52,9 +52,18 @@ I binari prodotti: `target/release/scan_recapito.exe` (motore) e
 
 ## Test
 
-Attualmente il workspace **non ha una suite di test automatici**: `cargo test --workspace`
-compila senza test eseguiti. Se aggiungi funzionalità, valuta di introdurre
-unit test sui moduli del motore (es. parsing CSV, validazione CAP in `src/address.rs`).
+Il motore ha una suite di **unit test** sui moduli di parsing e validazione
+(vedi `src/address.rs`): parsing del CSV di riferimento, validazione CAP e
+provincia, `parse_cap_loc_prov`, `parse_anagrafica_csv`, valutazione
+italiano/estero. Per eseguirli (solo motore, rapido):
+
+```bash
+cargo test -p scan_recapito
+```
+
+I test usano il dizionario `CAP-CITTA-PROV_ITALIAne.csv` committato nel repo.
+La GUI (crate `gui/`) non ha ancora test automatici: `cargo test --workspace`
+compila comunque anche la GUI, quindi per iterare sul motore usa `-p scan_recapito`.
 
 Prima di aprire una pull request, verifica manualmente:
 
