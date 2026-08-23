@@ -38,7 +38,7 @@ ScanRecapito automatizza l'estrazione di dati da PDF massivi. Scansiona PDF sing
 
 ## Installazione rapida
 
-1. Scarica la **release** (zip `scan_recapito-vX.Y.Z-win64.zip`) dall'ultima release su GitHub
+1. Scarica la **release** (zip `scan_recapito-vX.Y.Z-win64.zip`) dall'[ultima release su GitHub](https://github.com/oraziog/scan_recapito/releases/latest)
 2. Estrai in una cartella di lavoro (exe + `pdfium.dll` + `CAP-CITTA-PROV_ITALIAne.csv`)
 3. Copia `docs/app.example.json` → `app.json` (o avvia la GUI e salva: la crea lei)
 4. Metti i PDF in `input_pdf/` ed esegui:
