@@ -120,6 +120,7 @@ lettera_001.pdf;BIANCHI GIULIA;CORSO MILANO 45;20121 MILANO MI;;;2;3;2;B2B,B3B
 - [Quick Start](docs/QUICKSTART.md) — 2 minuti per iniziare
 - [Manuale Operatore](docs/MANUALE_OPERATORE.md) — guida completa
 - [Configurazione di esempio](docs/app.example.json)
+- [Contribuire](CONTRIBUTING.md) — linee guida per build, test e pull request
 
 ## Build da sorgente
 
