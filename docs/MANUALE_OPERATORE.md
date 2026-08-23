@@ -22,7 +22,7 @@
 - **Windows** con `pdfium.dll` (obbligatoria, nella stessa cartella dell'exe)
 - **`CAP-CITTA-PROV_ITALIAne.csv`** — dizionario CAP/città (obbligatorio, nella cartella di lavoro)
 - **cpdf** (opzionale: compressione e creazione pagine bianche)
-- **Tesseract** (opzionale: OCR con il flag `--OCR`; scaricato automaticamente al primo uso)
+- **Tesseract** (opzionale: OCR con il flag `--OCR`; scaricato automaticamente al primo uso — [portable UB Mannheim](https://digi.bib.uni-mannheim.de/tesseract/))
 
 ### Setup cartella
 

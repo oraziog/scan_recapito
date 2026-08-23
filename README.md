@@ -34,7 +34,7 @@ ScanRecapito automatizza l'estrazione di dati da PDF massivi. Scansiona PDF sing
 | `CAP-CITTA-PROV_ITALIAne.csv` | ✅ | Dizionario CAP/città (dato pubblico), nel repo e incluso nella release |
 | `app.json` | ✅ | Configurazione (creata dalla GUI o da `docs/app.example.json`) |
 | `cpdf` | ⬜ | Opzionale: compressione e pagine bianche |
-| Tesseract | ⬜ | Opzionale: OCR con `--OCR` (scaricato al primo uso) |
+| Tesseract | ⬜ | Opzionale: OCR con `--OCR` (scaricato al primo uso — [portable UB Mannheim](https://digi.bib.uni-mannheim.de/tesseract/)) |
 
 ## Installazione rapida
 
