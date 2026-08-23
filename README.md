@@ -1,11 +1,14 @@
 # ScanRecapito
 
-**Elaborazione massiva di PDF: estrazione di recapiti da aree a coordinate, OCR e composizione di PDF unici.**
+## Contesto
 
-ScanRecapito legge migliaia di PDF (lettere, avvisi, bollettini), estrae automaticamente le anagrafiche
-(destinatario, indirizzo, CAP/località/provincia) da un'area configurata, gestisce il fronte-retro con
-pagine bianche, unisce/compone i PDF e produce un CSV di tracciatura. Include la **GUI calibratore**
-(`scan_recapito_gui`) per disegnare l'area di estrazione e lanciare la pipeline.
+Nei centri di stampa digitale di posta massiva, i file PDF destinati alla stampa arrivano spesso senza alcuna documentazione di ordinamento: né indici, né CSV, né Excel. Questo rende impossibile processare correttamente il flusso postale e ordinare i documenti per la spedizione senza intervento manuale.
+
+## La soluzione
+
+ScanRecapito automatizza l'estrazione di dati da PDF massivi. Scansiona PDF singoli o che contengono più documenti, estrae automaticamente le anagrafiche (destinatario, indirizzo, CAP/città/provincia) dall'area configurata, gestisce il fronte-retro normalizzando la struttura con pagine bianche, compone i PDF finali e produce un CSV di tracciatura ordinato pronto per il sistema di spedizione postale.
+
+**Risultato: migliaia di lettere diventano un dataset strutturato in pochi secondi.**
 
 > **Nota**: il progetto nasce per Windows. L'OCR delle pagine scansionate usa **Tesseract** (flag `--OCR`).
 
