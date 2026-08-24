@@ -1,5 +1,10 @@
 # ScanRecapito
 
+[![pdf](https://img.shields.io/badge/pdf-8A2BE2?style=flat-square&logo=adobeacrobatreader&logoColor=white)](https://github.com/topics/pdf)
+[![ocr](https://img.shields.io/badge/ocr-FF6F00?style=flat-square)](https://github.com/topics/ocr)
+[![tesseract](https://img.shields.io/badge/tesseract-2E7D32?style=flat-square)](https://github.com/topics/tesseract)
+[![batch-processing](https://img.shields.io/badge/batch--processing-1565C0?style=flat-square)](https://github.com/topics/batch-processing)
+
 ## Contesto
 
 Nei centri di stampa digitale di posta massiva, i file PDF destinati alla stampa arrivano spesso senza alcuna documentazione di ordinamento: né indici, né CSV, né Excel. Questo rende impossibile processare correttamente il flusso postale e ordinare i documenti per la spedizione senza intervento manuale.
